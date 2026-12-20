@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prayer Display Settings</title>
+<style>
+:root{--bg:#082320;--panel:#0d332e;--ivory:#f4efe3;--mut:#93b3aa;--brass:#e0ad48}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ivory);font-family:"Segoe UI",system-ui,Arial,sans-serif;padding:24px}
+main{max-width:760px;margin:auto}
+h1{font-family:Georgia,serif;font-weight:400;color:var(--brass);margin:0 0 4px}
+p.s{color:var(--mut);margin:0 0 20px}
+fieldset{border:1px solid #1e5c50;border-radius:10px;background:var(--panel);margin:0 0 16px;padding:14px 18px}
+legend{color:var(--brass);padding:0 8px;font-size:1.05rem}
+label{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:center;margin:8px 0;color:var(--mut)}
+input,select,textarea{width:100%;background:#061a17;color:var(--ivory);border:1px solid #2a6b5d;border-radius:6px;padding:8px;font:inherit}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brass)}
+input[type=checkbox]{width:20px;height:20px}
+textarea{min-height:90px}
+.bar{position:sticky;bottom:0;display:flex;gap:10px;flex-wrap:wrap;background:var(--bg);padding:12px 0}
+button{background:var(--brass);color:#10201c;border:0;border-radius:6px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:transparent;color:var(--ivory);border:1px solid #2a6b5d}
+#msg{color:var(--brass);align-self:center}
+@media(max-width:600px){label{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Prayer display settings</h1>
+<p class="s">Changes save in this browser and the TV page picks them up. If the TV uses a different browser, download settings.js and replace the old file.</p>
+<form id="f" onsubmit="return false"></form>
+<div class="bar"><button id="save">Save changes</button><button class="g" id="dl">Download settings.js</button><button class="g" id="rs">Reset to settings.js</button><span id="msg"></span></div>
+</main>
+<script src="settings.js"></script>
+<script>
+const G=[
+['General',[['mosqueName','Mosque name','text'],['hour12','12-hour clock','check'],['hijriAdjustment','Hijri date adjustment (days, -2 to 2)','number'],['hijriDayChangesAtMaghrib','Hijri day changes at Maghrib','check']]],
+['Iqamah gaps (minutes after azan)',[['iqamahGapMinutes.fajr','Fajr','number'],['iqamahGapMinutes.dhuhr','Dhuhr','number'],['iqamahGapMinutes.asr','Asr','number'],['iqamahGapMinutes.maghrib','Maghrib','number'],['iqamahGapMinutes.isha','Isha','number'],['jumuahIqamahGapMinutes','Jumu\u2019ah (Friday Dhuhr)','number']]],
+['Ramadan',[['ramadan.mode','Mode','mode'],['ramadan.iqamahGapMinutes.fajr','Fajr gap (minutes)','number'],['ramadan.iqamahGapMinutes.maghrib','Maghrib gap (minutes)','number'],['ramadan.ishaIqamahTime','Isha Iqamah time (e.g. 8:00 PM)','text'],['ramadan.tarawihEnabled','Show Tarawih','check'],['ramadan.tarawihTime','Tarawih time','text']]],
+['Eid',[['eid.mode','Mode','mode'],['eid.name','Title','text'],['eid.times','Times, one per line: Label | Time','eid']]],
+['Screen',[['announceSeconds','Iqamah announcement (seconds)','number'],['salahMinutes','Quiet screen after Iqamah (minutes)','number'],['reminderSeconds','Seconds per reminder','number'],['announcement','Announcement (replaces reminders when filled)','text'],['reminders','Reminders, one per line','lines']]]];
+function merge(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k]))a[k]=merge(a[k]||{},b[k]);else a[k]=b[k]}return a}
+function cur(){let s=JSON.parse(JSON.stringify(window.PRAYER_SETTINGS));try{const o=JSON.parse(localStorage.getItem('prayerSettings')||'null');if(o)s=merge(s,o)}catch(e){}return s}
+const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function set(o,p,v){const k=p.split('.');let a=o;k.slice(0,-1).forEach(x=>a=a[x]=a[x]||{});a[k.pop()]=v}
+function draw(){const s=cur();$('f').innerHTML=G.map(([t,fs])=>'<fieldset><legend>'+t+'</legend>'+fs.map(([p,l,ty])=>{
+  const v=get(s,p);let el;
+  if(ty==='check')el='<input type="checkbox" data-p="'+p+'" data-t="check"'+(v?' checked':'')+'>';
+  else if(ty==='mode')el='<select data-p="'+p+'" data-t="text">'+['auto','on','off'].map(x=>'<option'+(x===v?' selected':'')+'>'+x+'</option>').join('')+'</select>';
+  else if(ty==='lines')el='<textarea data-p="'+p+'" data-t="lines">'+(v||[]).join('\n').replace(/</g,'&lt;')+'</textarea>';
+  else if(ty==='eid')el='<textarea data-p="'+p+'" data-t="eid">'+(v||[]).map(x=>x.label+' | '+x.time).join('\n')+'</textarea>';
+  else el='<input data-p="'+p+'" data-t="'+ty+'" type="'+(ty==='number'?'number':'text')+'" value="'+String(v==null?'':v).replace(/"/g,'&quot;')+'">';
+  return '<label>'+l+el+'</label>'}).join('')+'</fieldset>').join('')}
+function $(id){return document.getElementById(id)}
+function collect(){const s=cur();document.querySelectorAll('[data-p]').forEach(e=>{const t=e.dataset.t;let v;
+  if(t==='check')v=e.checked;else if(t==='number')v=e.value===''?null:+e.value;
+  else if(t==='lines')v=e.value.split('\n').map(x=>x.trim()).filter(Boolean);
+  else if(t==='eid')v=e.value.split('\n').map(x=>x.split('|')).filter(x=>x[1]).map(x=>({label:x[0].trim(),time:x[1].trim()}));
+  else v=e.value.trim();
+  set(s,e.dataset.p,v)});return s}
+function say(t){$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',2500)}
+$('save').onclick=()=>{try{localStorage.setItem('prayerSettings',JSON.stringify(collect()));say('Saved')}catch(e){say('Could not save in this browser. Use Download instead.')}};
+$('dl').onclick=()=>{const b=new Blob(['// Generated by admin.html\nwindow.PRAYER_SETTINGS = '+JSON.stringify(collect(),null,2)+';\n'],{type:'text/javascript'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='settings.js';a.click()};
+$('rs').onclick=()=>{if(confirm('Remove saved changes and use settings.js values?')){localStorage.removeItem('prayerSettings');draw();say('Reset')}};
+draw();
+</script></body></html>

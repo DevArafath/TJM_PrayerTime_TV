@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prayer Times</title>
+<style>
+:root{--bg:#082320;--panel:#0d332e;--ivory:#f4efe3;--mut:#93b3aa;--brass:#e0ad48;--jade:#2f8f78}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:radial-gradient(120% 90% at 20% 0,#124a41,var(--bg) 65%);color:var(--ivory);font-family:"Segoe UI",system-ui,Arial,sans-serif;cursor:none}
+#app{height:100vh;display:grid;grid-template-columns:1fr 1.05fr;gap:3vh 2.5vw;padding:3.5vh 2.5vw}
+.col{display:flex;flex-direction:column;gap:2.5vh;min-height:0}
+h1{font-family:Georgia,"Palatino Linotype",serif;font-weight:400;font-size:4.2vh;color:var(--brass);letter-spacing:.02em}
+#clock{font-family:Georgia,"Palatino Linotype",serif;font-size:11vh;line-height:1;font-variant-numeric:tabular-nums}
+#dates{font-size:3.2vh;color:var(--mut);line-height:1.5}
+#dates b{color:var(--ivory);font-weight:500}
+.cds{display:grid;grid-template-columns:1fr 1fr;gap:2vh 1.5vw}
+.cd{background:var(--panel);border-radius:1.4vh;padding:2.2vh 1.6vw;border-left:.7vh solid #1e5c50;transition:.4s}
+.cd small{display:block;font-size:2.6vh;color:var(--mut)}
+.cd .t{font-family:Georgia,serif;font-size:8vh;font-variant-numeric:tabular-nums;line-height:1.15}
+.cd .n{font-size:3.2vh;color:var(--brass)}
+.cd.on{border-left-color:var(--brass);background:#16463e}
+.cd.on .t{color:var(--brass)}
+#note{flex:1;display:flex;align-items:center;font-family:Georgia,serif;font-size:3.6vh;line-height:1.45;color:var(--ivory);border-top:1px solid #1e5c50;padding-top:2.5vh;transition:opacity .6s}
+#note.f{opacity:0}
+#tbl{background:var(--panel);border-radius:1.6vh;padding:1.5vh 1.4vw;display:flex;flex-direction:column;justify-content:space-around;min-height:0}
+.r{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.15fr;align-items:center;padding:1.2vh 1vw;border-radius:1vh;font-size:3.8vh;font-variant-numeric:tabular-nums}
+.r.h{font-size:2.5vh;color:var(--mut);padding-bottom:0}
+.r span:nth-child(n+2){text-align:right}
+.r .c{font-size:2.8vh;color:var(--mut)}
+.r.done{opacity:.4}
+.r.nx{box-shadow:inset .6vh 0 0 var(--jade)}
+.r.cur{background:var(--brass);color:#10201c;opacity:1;font-weight:600}
+.r.cur .c{color:#10201c}
+.r.sub{font-size:3vh;color:var(--brass)}
+#ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center;background:radial-gradient(circle,#1b6a5a,#061a17);z-index:9}
+#ov.on{display:flex}
+#ov .a{font-family:Georgia,serif;font-size:20vh;color:var(--brass)}
+#ov .b{font-size:6vh}#ov .c{font-size:4vh;color:var(--mut)}
+body.salah #dates,body.salah #note,body.salah #tbl,body.salah .cds{display:none}
+#salah{display:none;grid-column:1/-1;align-self:center;text-align:center;font-family:Georgia,serif;font-size:7vh;color:var(--mut)}
+body.salah #salah{display:block}
+body.salah #clock{font-size:7vh;color:var(--mut)}
+body.salah .col{justify-content:center;align-items:center}
+</style></head><body>
+<div id="app">
+  <div class="col" id="L">
+    <h1 id="mosque"></h1>
+    <div id="clock">--:--:--</div>
+    <div id="dates"></div>
+    <div class="cds">
+      <div class="cd" id="ca"><small>Next Azan</small><div class="t" id="ta">--</div><div class="n" id="na"></div></div>
+      <div class="cd" id="ci"><small>Next Iqamah</small><div class="t" id="ti">--</div><div class="n" id="ni"></div></div>
+    </div>
+    <div id="note"></div>
+  </div>
+  <div class="col" id="R"><div id="tbl"></div></div>
+  <div id="salah">Prayer in progress<br><small style="font-size:3.5vh">Please keep silence</small></div>
+</div>
+<div id="ov"><div class="a" id="oa"></div><div class="b">Iqamah time. Please straighten the rows.</div><div class="c">Switch off your mobile phones</div></div>
+<script src="settings.js"></script><script src="times.js"></script>
+<script>
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0');
+const MN=['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Ula','Jumada al-Thani','Rajab','Sha\u2019ban','Ramadan','Shawwal','Dhu al-Qa\u2019dah','Dhu al-Hijjah'];
+const tp=new URLSearchParams(location.search).get('time');       // test: index.html?time=2026-01-02T04:50
+const OFF=tp?new Date(tp)-new Date():0, now=()=>new Date(Date.now()+OFF);
+function merge(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k]))a[k]=merge(a[k]||{},b[k]);else a[k]=b[k]}return a}
+function S(){let s=JSON.parse(JSON.stringify(window.PRAYER_SETTINGS||{}));try{const o=JSON.parse(localStorage.getItem('prayerSettings')||'null');if(o)s=merge(s,o)}catch(e){}return s}
+function at(d,str){const m=/^(\d{1,2}):(\d{2})\s*([AP]M)?$/i.exec(String(str||'').trim());if(!m)return null;let h=+m[1];const a=(m[3]||'').toUpperCase();if(a==='PM'&&h<12)h+=12;if(a==='AM'&&h===12)h=0;return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,+m[2])}
+function hij(d,s,shift){const x=new Date(d);x.setDate(x.getDate()+(+s.hijriAdjustment||0)+(shift?1:0));const o={};new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(x).forEach(p=>o[p.type]=p.value);return{d:+o.day,m:+o.month,y:parseInt(o.year)}}
+function build(d,s,shift){
+  const t=((window.PRAYER_TIMES||{}).times||{})[pad(d.getMonth()+1)+'-'+pad(d.getDate())];if(!t)return null;
+  const hj=hij(d,s,shift),hb=hij(d,s,false),R=s.ramadan||{},E=s.eid||{},N=s.names||{},fri=d.getDay()===5;
+  const ram=R.mode==='on'||(R.mode!=='off'&&hj.m===9);
+  const eid=E.mode==='on'||(E.mode!=='off'&&((hb.m===10&&hb.d===1)||(hb.m===12&&hb.d===10)));
+  const list=['fajr','sunrise','dhuhr','asr','maghrib','isha'].map(k=>{
+    const azan=at(d,t[k]);let gap=(s.iqamahGapMinutes||{})[k],name=N[k]||k,iq=null;
+    if(k==='dhuhr'&&fri){name=N.jumuah||'Jumu\u2019ah';gap=s.jumuahIqamahGapMinutes}
+    if(ram&&R.iqamahGapMinutes&&R.iqamahGapMinutes[k]!=null)gap=R.iqamahGapMinutes[k];
+    if(gap!=null&&azan)iq=new Date(azan.getTime()+gap*6e4);
+    if(k==='isha'&&ram&&R.ishaIqamahTime)iq=at(d,R.ishaIqamahTime)||iq;
+    return{k,name,azan,iq}});
+  return{list,hj,ram,eid,tar:ram&&R.tarawihEnabled?at(d,R.tarawihTime):null}}
+function dur(ms){const t=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?h+'h '+pad(m)+'m':pad(m)+':'+pad(s)}
+function hms(ms){const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/3600))+':'+pad(Math.floor(t%3600/60))+':'+pad(t%60)}
+let lastNote='';
+function tick(){
+  const s=S(),n=now(),fm=d=>d?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:s.hour12!==false}):'--';
+  $('mosque').textContent=s.mosqueName||'';
+  $('clock').textContent=n.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:s.hour12!==false});
+  let day=build(n,s,false);
+  if(!day){$('tbl').innerHTML='<div class="r">Timetable missing for today. Check times.js</div>';return}
+  const shift=s.hijriDayChangesAtMaghrib&&n>=day.list[4].azan;if(shift)day=build(n,s,true);
+  const tm=build(new Date(n.getTime()+864e5),s,false)||day;
+  $('dates').innerHTML='<b>'+n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</b><br>'+day.hj.d+' '+MN[day.hj.m-1]+' '+day.hj.y+' AH';
+  const all=day.list.concat(tm.list);
+  let cur=null;day.list.forEach(p=>{if(p.azan<=n)cur=p});
+  const nx=all.find(p=>p.azan>n),ni=all.find(p=>p.iq&&p.iq>n);
+  // countdown cards
+  $('ta').textContent=hms(nx.azan-n);$('na').textContent=nx.name+' at '+fm(nx.azan);
+  $('ti').textContent=hms(ni.iq-n);$('ni').textContent=ni.name+' at '+fm(ni.iq);
+  const inIq=cur&&cur.iq&&n>=cur.azan&&n<cur.iq;
+  $('ci').classList.toggle('on',!!inIq);$('ca').classList.toggle('on',!inIq);
+  // table
+  let h='<div class="r h"><span>Prayer</span><span>Azan</span><span>Iqamah</span><span>Countdown</span></div>';
+  day.list.forEach(p=>{
+    const c=p===cur,past=p.azan<=n&&!c;
+    let cd='';if(p.iq){cd=n<p.azan?'in '+dur(p.iq-n):n<p.iq?'Iq '+dur(p.iq-n):'\u2713'}
+    h+='<div class="r'+(c?' cur':past?' done':'')+(p===nx&&!c?' nx':'')+'"><span>'+p.name+'</span><span>'+fm(p.azan)+'</span><span>'+(p.iq?fm(p.iq):'')+'</span><span class="c">'+cd+'</span></div>';
+    if(p.k==='isha'&&day.tar)h+='<div class="r sub"><span>'+((s.names||{}).tarawih||'Tarawih')+'</span><span></span><span>'+fm(day.tar)+'</span><span></span></div>'});
+  $('tbl').innerHTML=h;
+  // overlay + salah mode
+  const since=cur&&cur.iq?n-cur.iq:-1,ann=since>=0&&since<(s.announceSeconds||30)*1e3,sal=since>=0&&!ann&&since<(s.salahMinutes||12)*6e4;
+  $('ov').classList.toggle('on',ann);if(ann)$('oa').textContent=cur.name;
+  document.body.classList.toggle('salah',sal);
+  // announcement / reminder / eid
+  let txt;
+  if(day.eid){const E=s.eid||{};txt=(E.name||'Eid Prayer')+': '+(E.times||[]).map(x=>x.label+' '+x.time).join('  \u2022  ')}
+  else if(s.announcement)txt=s.announcement;
+  else{const r=s.reminders||[];txt=r.length?r[Math.floor(Date.now()/((s.reminderSeconds||20)*1e3))%r.length]:''}
+  if(txt!==lastNote){const e=$('note');e.classList.add('f');setTimeout(()=>{e.textContent=txt;e.classList.remove('f')},500);lastNote=txt}
+}
+setInterval(tick,250);tick();
+// full screen on click or F, keep the TV awake, reload at midnight-ish to stay fresh
+addEventListener('click',()=>document.fullscreenElement||document.documentElement.requestFullscreen?.());
+addEventListener('keydown',e=>{if(e.key==='f')document.documentElement.requestFullscreen?.()});
+try{navigator.wakeLock?.request('screen')}catch(e){}
+</script></body></html>
