@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071d19">
+  <title>Thaqwa Jummah Masjid | Prayer Times</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="screen">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">۞</div>
+        <div>
+          <div class="eyebrow">WELCOME TO</div>
+          <h1 id="mosqueName">Thaqwa Jummah Masjid</h1>
+          <div class="subheading">Prayer Times & Iqamah Schedule</div>
+        </div>
+      </div>
+      <div class="clock-block">
+        <div id="liveClock" class="live-clock">--:--:--</div>
+        <div id="gregorianDate" class="gregorian-date">Loading date…</div>
+        <div id="hijriDate" class="hijri-date"></div>
+      </div>
+    </header>
+
+    <section class="hero-grid">
+      <article class="count-card azan-card">
+        <div class="count-label"><span class="pulse-dot"></span> NEXT AZAN</div>
+        <div id="nextAzanName" class="next-name">--</div>
+        <div id="nextAzanTime" class="event-time">--:--</div>
+        <div id="azanCountdown" class="countdown">--:--:--</div>
+        <div class="count-foot">Time remaining until Azan</div>
+      </article>
+      <article class="count-card iqama-card">
+        <div class="count-label"><span class="pulse-dot gold"></span> NEXT IQAMAH</div>
+        <div id="nextIqamaName" class="next-name">--</div>
+        <div id="nextIqamaTime" class="event-time">--:--</div>
+        <div id="iqamaCountdown" class="countdown">--:--:--</div>
+        <div class="count-foot">Time remaining until Iqamah</div>
+      </article>
+    </section>
+
+    <section class="schedule-section">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">DAILY SCHEDULE</div>
+          <h2>Prayer Timetable</h2>
+        </div>
+        <div id="todayLabel" class="today-label">TODAY</div>
+      </div>
+      <div class="prayer-table-wrap">
+        <table class="prayer-table">
+          <thead>
+            <tr><th>PRAYER</th><th>AZAN</th><th>IQAMAH</th><th>TIME TO IQAMAH</th></tr>
+          </thead>
+          <tbody id="prayerRows">
+            <tr><td colspan="4" class="loading">Loading prayer timetable…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="specialPanel" class="special-panel" hidden>
+      <div class="special-icon">☾</div>
+      <div class="special-content">
+        <div id="specialTitle" class="special-title"></div>
+        <div id="specialDetails" class="special-details"></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>وَأَقِيمُوا الصَّلَاةَ</span>
+      <span id="footerMessage">Please keep your mobile phones silent inside the Masjid</span>
+      <span class="footer-brand">THAQWA JUMMAH MASJID</span>
+    </footer>
+  </main>
+
+  <script src="prayer-times.js"></script>
+  <script src="settings.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
